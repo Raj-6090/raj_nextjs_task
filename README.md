@@ -40,9 +40,10 @@ I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be in
 |---|---|---|
 | GET | `/api/products` | Returns all products as JSON, newest first. |
 | POST | `/api/products` | Adds one product and returns it with status 201. |
+| PUT | `/api/products/:id` | Updates one product and returns it. Same validation as POST. Returns 404 if not found. |
 | DELETE | `/api/products/:id` | Deletes one product. Returns 204, 404 if not found, or 400 for a bad id. |
 
-`POST` expects `{ "name": "...", "category": "...", "price": 10 }` and returns status 400 with `{ "error": "..." }` when:
+`POST` and `PUT` expect `{ "name": "...", "category": "...", "price": 10 }` and return status 400 with `{ "error": "..." }` when:
 
 - the name is missing or blank (or longer than 100 characters)
 - the category is missing or blank (or longer than 50 characters)
@@ -53,6 +54,8 @@ I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be in
 ## User interface
 
 - The `+ Add product` button in the header opens the add form in a popup.
+- Each product has an Edit (pencil) and a Delete (bin) icon. Edit opens the same popup with the values filled in.
+- On laptops the list is a table. On phones it is a list of cards. A summary row shows the product count, category count and average price.
 - Success and error messages show as toast notifications instead of browser alert boxes.
 
 ## Bonus features
@@ -64,7 +67,7 @@ I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be in
 
 ```
 app/api/products/route.js    GET and POST endpoints
-app/api/products/[id]/route.js DELETE endpoint
+app/api/products/[id]/route.js PUT and DELETE endpoints
 app/page.js                  Home page
 components/ProductsView.js   Loads products, shows loading/error states, applies filters
 components/ProductForm.js    Add product form
@@ -87,6 +90,5 @@ I used an AI assistant (Kiro) while building this project. I reviewed the code a
 
 - Add pagination, or filter on the server, so the list scales to many products.
 - Share one validation function between the form and the API, and show an error under each field.
-- Add editing for products.
 - Use a migration tool instead of running the schema script on first request.
 - Add tests for the API validation and the filter logic.
