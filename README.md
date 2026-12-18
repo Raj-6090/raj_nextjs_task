@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Mini Product Listing
 
-## Getting Started
+A small full-stack app built for the Delta Infosoft Next.js practical test. It lists products from a database, lets you add a product, and filters the list by search text and category.
 
-First, run the development server:
+## Tech stack
+
+- Next.js (App Router) with JavaScript
+- Tailwind CSS
+- Zustand for the filter state
+- SQLite through `better-sqlite3`
+
+## How to run
+
+Requirements: Node.js 20 or newer (tested on Node 22) and npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+You do not need to set up the database. On the first request, the app creates `products.db` in the project root and runs `db/schema.sql`, which creates the `products` table and inserts 10 sample rows. To reset the data, stop the app and delete `products.db`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Database
 
-## Learn More
+I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be installed. The script in `db/schema.sql` follows the starter SQL, with SQLite types:
 
-To learn more about Next.js, take a look at the following resources:
+| Column | Type |
+|---|---|
+| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
+| `name` | `TEXT NOT NULL` |
+| `category` | `TEXT NOT NULL` |
+| `price` | `REAL NOT NULL CHECK (price >= 0)` |
+| `created_at` | `TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/products` | Returns all products as JSON, newest first. |
+| POST | `/api/products` | Adds one product and returns it with status 201. |
 
-## Deploy on Vercel
+`POST` expects `{ "name": "...", "category": "...", "price": 10 }` and returns status 400 with `{ "error": "..." }` when:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- the name is missing or blank (or longer than 100 characters)
+- the category is missing or blank (or longer than 50 characters)
+- the price is missing or not a number
+- the price is negative
+- the body is not valid JSON
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project structure
+
+```
+app/api/products/route.js    GET and POST endpoints
+app/page.js                  Home page
+components/ProductsView.js   Loads products, shows loading/error states, applies filters
+components/ProductForm.js    Add product form
+components/FilterBar.js      Search box and category dropdown
+store/useFilterStore.js      Zustand store (search text and selected category)
+lib/db.js                    SQLite connection, creates the table on first run
+db/schema.sql                Table and sample data
+```
+
+## AI tools
+
+I used an AI assistant (Kiro) while building this project. I reviewed the code and can explain it.
+
+## What is unfinished
+
+- No delete button, sort by price, or favourites list (the optional bonus items).
+- No automated tests (not required by the test).
+
+## What I would improve with more time
+
+- Add pagination, or filter on the server, so the list scales to many products.
+- Share one validation function between the form and the API, and show an error under each field.
+- Add edit and delete for products.
+- Use a migration tool instead of running the schema script on first request.
+- Add tests for the API validation and the filter logic.
