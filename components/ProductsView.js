@@ -20,6 +20,8 @@ export default function ProductsView() {
 
   const search = useFilterStore((s) => s.search);
   const category = useFilterStore((s) => s.category);
+  const sort = useFilterStore((s) => s.sort);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +55,19 @@ export default function ProductsView() {
     setProducts((current) => [product, ...current]);
   }
 
+  async function handleDelete(product) {
+    if (!window.confirm(`Delete "${product.name}"?`)) return;
+    setDeleteError("");
+    try {
+      const res = await fetch(`/api/products/${product.id}`, { method: "DELETE" });
+      // A 404 means it is already gone on the server, so remove it here too.
+      if (!res.ok && res.status !== 404) throw new Error("Delete failed");
+      setProducts((current) => current.filter((p) => p.id !== product.id));
+    } catch {
+      setDeleteError(`Could not delete "${product.name}". Please try again.`);
+    }
+  }
+
   const categories = useMemo(
     () => [...new Set(products.map((p) => p.category))].sort(),
     [products]
@@ -60,19 +75,22 @@ export default function ProductsView() {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return products.filter(
+    const result = products.filter(
       (p) =>
         (category === "All" || p.category === category) &&
         p.name.toLowerCase().includes(term)
     );
-  }, [products, search, category]);
+    if (sort === "asc") return [...result].sort((a, b) => a.price - b.price);
+    if (sort === "desc") return [...result].sort((a, b) => b.price - a.price);
+    return result;
+  }, [products, search, category, sort]);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
       <header>
         <h1 className="text-2xl font-bold sm:text-3xl">Product Listing</h1>
         <p className="mt-1 text-sm text-zinc-600">
-          Browse, search and add products.
+          Browse, search, sort, add and delete products.
         </p>
       </header>
 
@@ -95,6 +113,12 @@ export default function ProductsView() {
           </div>
         )}
 
+        {deleteError && (
+          <p role="alert" className="text-sm text-red-600">
+            {deleteError}
+          </p>
+        )}
+
         {!loading && !error && (
           <>
             <p className="text-sm text-zinc-600">
@@ -115,9 +139,17 @@ export default function ProductsView() {
                     <p className="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
                       {p.category}
                     </p>
-                    <p className="mt-3 text-lg font-bold">
-                      {formatPrice(p.price)}
-                    </p>
+                    <div className="mt-3 flex items-center justify-between">
+                      <p className="text-lg font-bold">{formatPrice(p.price)}</p>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(p)}
+                        aria-label={`Delete ${p.name}`}
+                        className="rounded-md border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
