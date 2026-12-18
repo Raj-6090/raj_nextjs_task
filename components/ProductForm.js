@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { inputClass } from "@/lib/styles";
 
 const emptyForm = { name: "", category: "", price: "" };
 
@@ -37,18 +38,21 @@ export default function ProductForm({ onAdded }) {
     }
   }
 
-  const inputClass =
-    "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500";
+  const labelClass = "mb-1.5 block text-sm font-medium text-zinc-700";
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm"
+      className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"
     >
-      <h2 className="mb-3 text-lg font-semibold">Add a product</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="text-sm">
-          <span className="mb-1 block font-medium">Name</span>
+      <h2 className="text-lg font-semibold text-zinc-900">Add a product</h2>
+      <p className="mb-4 mt-0.5 text-sm text-zinc-500">
+        Fill in the details and it shows up in the list straight away.
+      </p>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1.5fr_1fr_auto] lg:items-end">
+        <label className="block">
+          <span className={labelClass}>Name</span>
           <input
             name="name"
             value={form.name}
@@ -58,8 +62,8 @@ export default function ProductForm({ onAdded }) {
             className={inputClass}
           />
         </label>
-        <label className="text-sm">
-          <span className="mb-1 block font-medium">Category</span>
+        <label className="block">
+          <span className={labelClass}>Category</span>
           <input
             name="category"
             value={form.category}
@@ -69,31 +73,36 @@ export default function ProductForm({ onAdded }) {
             className={inputClass}
           />
         </label>
-        <label className="text-sm">
-          <span className="mb-1 block font-medium">Price (₹)</span>
+        <label className="block">
+          <span className={labelClass}>Price (₹)</span>
           <input
             name="price"
             type="number"
             step="0.01"
+            inputMode="decimal"
             value={form.price}
             onChange={handleChange}
             placeholder="0.00"
             className={inputClass}
           />
         </label>
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 lg:col-span-1 lg:w-auto"
+        >
+          {saving ? "Saving..." : "Add product"}
+        </button>
       </div>
+
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={saving}
-        className="mt-4 w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
-      >
-        {saving ? "Saving..." : "Add product"}
-      </button>
     </form>
   );
 }
