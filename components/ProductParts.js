@@ -25,16 +25,14 @@ export function Avatar({ product }) {
   );
 }
 
-export function DeleteButton({ product, onDelete, compact = false }) {
+function IconButton({ label, onClick, hoverClass, children }) {
   return (
     <button
       type="button"
-      onClick={() => onDelete(product)}
-      aria-label={`Delete ${product.name}`}
-      title="Delete"
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-zinc-500 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 ${
-        compact ? "p-2" : "px-2.5 py-1.5"
-      }`}
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${hoverClass}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -44,11 +42,33 @@ export function DeleteButton({ product, onDelete, compact = false }) {
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
-        className="h-4 w-4"
+        className="h-[18px] w-[18px]"
+      >
+        {children}
+      </svg>
+    </button>
+  );
+}
+
+// Icon-only Edit and Delete buttons shown on every product.
+export function RowActions({ product, onEdit, onDelete }) {
+  return (
+    <div className="flex items-center gap-1">
+      <IconButton
+        label={`Edit ${product.name}`}
+        onClick={() => onEdit(product)}
+        hoverClass="hover:bg-indigo-50 hover:text-indigo-600"
+      >
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
+      </IconButton>
+      <IconButton
+        label={`Delete ${product.name}`}
+        onClick={() => onDelete(product)}
+        hoverClass="hover:bg-red-50 hover:text-red-600"
       >
         <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
-      </svg>
-      {!compact && "Delete"}
-    </button>
+      </IconButton>
+    </div>
   );
 }

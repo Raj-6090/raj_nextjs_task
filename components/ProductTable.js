@@ -1,8 +1,8 @@
 import { formatDate, formatPrice } from "@/lib/format";
-import { Avatar, CategoryBadge, DeleteButton } from "./ProductParts";
+import { Avatar, CategoryBadge, RowActions } from "./ProductParts";
 
 // Laptop layout: a table with one row per product.
-export default function ProductTable({ products, onDelete }) {
+export default function ProductTable({ products, onEdit, onDelete }) {
   return (
     <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
       <table className="w-full text-left text-sm">
@@ -37,8 +37,10 @@ export default function ProductTable({ products, onDelete }) {
               <td className="whitespace-nowrap px-5 py-3 text-zinc-500">
                 {formatDate(p.created_at)}
               </td>
-              <td className="px-5 py-3 text-right">
-                <DeleteButton product={p} onDelete={onDelete} />
+              <td className="px-3 py-3">
+                <div className="flex justify-end">
+                  <RowActions product={p} onEdit={onEdit} onDelete={onDelete} />
+                </div>
               </td>
             </tr>
           ))}

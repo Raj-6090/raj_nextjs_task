@@ -1,8 +1,8 @@
 import { formatPrice } from "@/lib/format";
-import { Avatar, CategoryBadge, DeleteButton } from "./ProductParts";
+import { Avatar, CategoryBadge, RowActions } from "./ProductParts";
 
 // Phone layout: one compact card per product.
-export default function ProductCard({ product, onDelete }) {
+export default function ProductCard({ product, onEdit, onDelete }) {
   return (
     <li className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
       <Avatar product={product} />
@@ -19,7 +19,7 @@ export default function ProductCard({ product, onDelete }) {
           {formatPrice(product.price)}
         </p>
       </div>
-      <DeleteButton product={product} onDelete={onDelete} compact />
+      <RowActions product={product} onEdit={onEdit} onDelete={onDelete} />
     </li>
   );
 }
