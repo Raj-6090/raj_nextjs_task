@@ -12,8 +12,28 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --animate-toast-in: toast-in 200ms ease-out;
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Stop the page behind an open popup from scrolling. */
+body:has(dialog[open]) {
+  overflow: hidden;
 }
