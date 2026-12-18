@@ -50,9 +50,14 @@ I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be in
 - the price is negative
 - the body is not valid JSON
 
+## User interface
+
+- The `+ Add product` button in the header opens the add form in a popup.
+- Success and error messages show as toast notifications instead of browser alert boxes.
+
 ## Bonus features
 
-- Delete button on each product (asks for confirmation first).
+- Delete button on each product. It opens a confirmation popup first.
 - Sort by price, low to high or high to low. The sort choice is kept in the same Zustand store as the other filters.
 
 ## Project structure

@@ -5,6 +5,11 @@ import { useFilterStore } from "@/store/useFilterStore";
 import FilterBar from "./FilterBar";
 import ProductForm from "./ProductForm";
 import ProductCard, { ProductCardSkeleton } from "./ProductCard";
+import Modal from "./Modal";
+import ConfirmDialog from "./ConfirmDialog";
+import ToastStack from "./ToastStack";
+
+const TOAST_MS = 3500;
 
 export default function ProductsView() {
   const [products, setProducts] = useState([]);
@@ -12,10 +17,14 @@ export default function ProductsView() {
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+  const [addOpen, setAddOpen] = useState(false);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toasts, setToasts] = useState([]);
+
   const search = useFilterStore((s) => s.search);
   const category = useFilterStore((s) => s.category);
   const sort = useFilterStore((s) => s.sort);
-  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -45,20 +54,37 @@ export default function ProductsView() {
     setReloadKey((k) => k + 1);
   }
 
-  function handleAdded(product) {
-    setProducts((current) => [product, ...current]);
+  function dismissToast(id) {
+    setToasts((current) => current.filter((t) => t.id !== id));
   }
 
-  async function handleDelete(product) {
-    if (!window.confirm(`Delete "${product.name}"?`)) return;
-    setDeleteError("");
+  function showToast(type, message) {
+    const id = Date.now() + Math.random();
+    setToasts((current) => [...current, { id, type, message }]);
+    setTimeout(() => dismissToast(id), TOAST_MS);
+  }
+
+  function handleAdded(product) {
+    setProducts((current) => [product, ...current]);
+    setAddOpen(false);
+    showToast("success", `"${product.name}" added successfully`);
+  }
+
+  async function confirmDelete() {
+    if (!toDelete) return;
+    const product = toDelete;
+    setDeleting(true);
     try {
       const res = await fetch(`/api/products/${product.id}`, { method: "DELETE" });
       // A 404 means it is already gone on the server, so remove it here too.
       if (!res.ok && res.status !== 404) throw new Error("Delete failed");
       setProducts((current) => current.filter((p) => p.id !== product.id));
+      showToast("success", `"${product.name}" deleted successfully`);
     } catch {
-      setDeleteError(`Could not delete "${product.name}". Please try again.`);
+      showToast("error", `Could not delete "${product.name}". Please try again.`);
+    } finally {
+      setDeleting(false);
+      setToDelete(null);
     }
   }
 
@@ -80,78 +106,145 @@ export default function ProductsView() {
   }, [products, search, category, sort]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
-      <ProductForm onAdded={handleAdded} />
-
-      <section className="space-y-4" aria-labelledby="products-heading">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="products-heading" className="text-lg font-semibold text-zinc-900">
-            Products
-          </h2>
-          {!loading && !error && (
-            <p className="text-sm text-zinc-500">
-              Showing {filtered.length} of {products.length}
-            </p>
-          )}
-        </div>
-
-        <FilterBar categories={categories} />
-
-        {error && (
+    <>
+      <header className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-5">
           <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm"
           >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={retry}
-              className="rounded-lg bg-white px-3 py-1.5 font-medium text-red-700 ring-1 ring-inset ring-red-200 transition hover:bg-red-100"
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
             >
-              Retry
-            </button>
+              <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+              <path d="M3 8l9 5 9-5M12 13v8" />
+            </svg>
           </div>
-        )}
-
-        {deleteError && (
-          <p
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-bold leading-tight text-zinc-900 sm:text-2xl">
+              Product Listing
+            </h1>
+            <p className="hidden truncate text-sm text-zinc-500 sm:block">
+              Browse, search, sort, add and delete products.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            aria-label="Add product"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-indigo-600 p-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2 sm:rounded-lg sm:px-4 sm:py-2.5"
           >
-            {deleteError}
-          </p>
-        )}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              aria-hidden="true"
+              className="h-5 w-5"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span className="hidden sm:inline">Add product</span>
+          </button>
+        </div>
+      </header>
 
-        {loading && (
-          <div role="status" aria-live="polite">
-            <p className="mb-3 text-sm text-zinc-500">Loading products...</p>
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-8">
+        <section className="space-y-4" aria-labelledby="products-heading">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2
+              id="products-heading"
+              className="text-lg font-semibold text-zinc-900"
+            >
+              Products
+            </h2>
+            {!loading && !error && (
+              <p className="text-sm text-zinc-500">
+                Showing {filtered.length} of {products.length}
+              </p>
+            )}
+          </div>
+
+          <FilterBar categories={categories} />
+
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={retry}
+                className="rounded-lg bg-white px-3 py-1.5 font-medium text-red-700 ring-1 ring-inset ring-red-200 transition hover:bg-red-100"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {loading && (
+            <div role="status" aria-live="polite">
+              <p className="mb-3 text-sm text-zinc-500">Loading products...</p>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((n) => (
+                  <ProductCardSkeleton key={n} />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {!loading && !error && filtered.length === 0 && (
+            <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
+              <p className="font-medium text-zinc-900">No products found</p>
+              <p className="mt-1 text-sm text-zinc-500">
+                {products.length === 0
+                  ? "Click the + button at the top to add your first product."
+                  : "Try a different search or clear the filters."}
+              </p>
+            </div>
+          )}
+
+          {!loading && !error && filtered.length > 0 && (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2].map((n) => (
-                <ProductCardSkeleton key={n} />
+              {filtered.map((p) => (
+                <ProductCard key={p.id} product={p} onDelete={setToDelete} />
               ))}
             </ul>
-          </div>
-        )}
+          )}
+        </section>
+      </div>
 
-        {!loading && !error && filtered.length === 0 && (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
-            <p className="font-medium text-zinc-900">No products found</p>
-            <p className="mt-1 text-sm text-zinc-500">
-              {products.length === 0
-                ? "Add your first product using the form above."
-                : "Try a different search or clear the filters."}
-            </p>
-          </div>
-        )}
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add a product"
+        description="Fill in the details to add it to the list."
+      >
+        <ProductForm onAdded={handleAdded} onCancel={() => setAddOpen(false)} />
+      </Modal>
 
-        {!loading && !error && filtered.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((p) => (
-              <ProductCard key={p.id} product={p} onDelete={handleDelete} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Delete product?"
+        message={
+          toDelete
+            ? `Are you sure you want to delete "${toDelete.name}"? This cannot be undone.`
+            : ""
+        }
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setToDelete(null)}
+      />
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+    </>
   );
 }
