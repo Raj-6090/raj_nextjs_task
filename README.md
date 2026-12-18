@@ -40,6 +40,7 @@ I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be in
 |---|---|---|
 | GET | `/api/products` | Returns all products as JSON, newest first. |
 | POST | `/api/products` | Adds one product and returns it with status 201. |
+| DELETE | `/api/products/:id` | Deletes one product. Returns 204, 404 if not found, or 400 for a bad id. |
 
 `POST` expects `{ "name": "...", "category": "...", "price": 10 }` and returns status 400 with `{ "error": "..." }` when:
 
@@ -49,15 +50,21 @@ I used **SQLite**. The test allows it when PostgreSQL or SQL Server cannot be in
 - the price is negative
 - the body is not valid JSON
 
+## Bonus features
+
+- Delete button on each product (asks for confirmation first).
+- Sort by price, low to high or high to low. The sort choice is kept in the same Zustand store as the other filters.
+
 ## Project structure
 
 ```
 app/api/products/route.js    GET and POST endpoints
+app/api/products/[id]/route.js DELETE endpoint
 app/page.js                  Home page
 components/ProductsView.js   Loads products, shows loading/error states, applies filters
 components/ProductForm.js    Add product form
 components/FilterBar.js      Search box and category dropdown
-store/useFilterStore.js      Zustand store (search text and selected category)
+store/useFilterStore.js      Zustand store (search text, selected category and price sort)
 lib/db.js                    SQLite connection, creates the table on first run
 db/schema.sql                Table and sample data
 ```
@@ -68,13 +75,13 @@ I used an AI assistant (Kiro) while building this project. I reviewed the code a
 
 ## What is unfinished
 
-- No delete button, sort by price, or favourites list (the optional bonus items).
+- No favourites list (the third optional bonus item).
 - No automated tests (not required by the test).
 
 ## What I would improve with more time
 
 - Add pagination, or filter on the server, so the list scales to many products.
 - Share one validation function between the form and the API, and show an error under each field.
-- Add edit and delete for products.
+- Add editing for products.
 - Use a migration tool instead of running the schema script on first request.
 - Add tests for the API validation and the filter logic.
