@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useFilterStore } from "@/store/useFilterStore";
 import FilterBar from "./FilterBar";
 import ProductForm from "./ProductForm";
-import ProductCard, { ProductCardSkeleton } from "./ProductCard";
+import ProductCard, { ProductListSkeleton } from "./ProductCard";
+import ProductTable from "./ProductTable";
+import StatsRow from "./StatsRow";
 import Modal from "./Modal";
 import ConfirmDialog from "./ConfirmDialog";
 import ToastStack from "./ToastStack";
@@ -156,7 +158,9 @@ export default function ProductsView() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-8">
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
+        {!loading && !error && <StatsRow products={products} />}
+
         <section className="space-y-4" aria-labelledby="products-heading">
           <div className="flex items-baseline justify-between gap-3">
             <h2
@@ -193,11 +197,8 @@ export default function ProductsView() {
           {loading && (
             <div role="status" aria-live="polite">
               <p className="mb-3 text-sm text-zinc-500">Loading products...</p>
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {[0, 1, 2].map((n) => (
-                  <ProductCardSkeleton key={n} />
-                ))}
-              </ul>
+              <ProductListSkeleton />
+
             </div>
           )}
 
@@ -213,11 +214,16 @@ export default function ProductsView() {
           )}
 
           {!loading && !error && filtered.length > 0 && (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((p) => (
-                <ProductCard key={p.id} product={p} onDelete={setToDelete} />
-              ))}
-            </ul>
+            <>
+              <div className="hidden md:block">
+                <ProductTable products={filtered} onDelete={setToDelete} />
+              </div>
+              <ul className="space-y-3 md:hidden">
+                {filtered.map((p) => (
+                  <ProductCard key={p.id} product={p} onDelete={setToDelete} />
+                ))}
+              </ul>
+            </>
           )}
         </section>
       </div>
