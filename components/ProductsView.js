@@ -20,6 +20,7 @@ export default function ProductsView() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -66,10 +67,22 @@ export default function ProductsView() {
     setTimeout(() => dismissToast(id), TOAST_MS);
   }
 
-  function handleAdded(product) {
-    setProducts((current) => [product, ...current]);
+  function closeForm() {
     setAddOpen(false);
-    showToast("success", `"${product.name}" added successfully`);
+    setEditing(null);
+  }
+
+  function handleSaved(product) {
+    if (editing) {
+      setProducts((current) =>
+        current.map((p) => (p.id === product.id ? product : p))
+      );
+      showToast("success", `"${product.name}" updated successfully`);
+    } else {
+      setProducts((current) => [product, ...current]);
+      showToast("success", `"${product.name}" added successfully`);
+    }
+    closeForm();
   }
 
   async function confirmDelete() {
@@ -133,7 +146,7 @@ export default function ProductsView() {
               Product Listing
             </h1>
             <p className="hidden truncate text-sm text-zinc-500 sm:block">
-              Browse, search, sort, add and delete products.
+              Browse, search, sort, add, edit and delete products.
             </p>
           </div>
           <button
@@ -216,11 +229,20 @@ export default function ProductsView() {
           {!loading && !error && filtered.length > 0 && (
             <>
               <div className="hidden md:block">
-                <ProductTable products={filtered} onDelete={setToDelete} />
+                <ProductTable
+                  products={filtered}
+                  onEdit={setEditing}
+                  onDelete={setToDelete}
+                />
               </div>
               <ul className="space-y-3 md:hidden">
                 {filtered.map((p) => (
-                  <ProductCard key={p.id} product={p} onDelete={setToDelete} />
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    onEdit={setEditing}
+                    onDelete={setToDelete}
+                  />
                 ))}
               </ul>
             </>
@@ -229,12 +251,21 @@ export default function ProductsView() {
       </div>
 
       <Modal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Add a product"
-        description="Fill in the details to add it to the list."
+        open={addOpen || editing !== null}
+        onClose={closeForm}
+        title={editing ? "Edit product" : "Add a product"}
+        description={
+          editing
+            ? "Change the details and save."
+            : "Fill in the details to add it to the list."
+        }
       >
-        <ProductForm onAdded={handleAdded} onCancel={() => setAddOpen(false)} />
+        <ProductForm
+          key={editing ? editing.id : "new"}
+          product={editing}
+          onSaved={handleSaved}
+          onCancel={closeForm}
+        />
       </Modal>
 
       <ConfirmDialog

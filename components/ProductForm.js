@@ -5,8 +5,14 @@ import { inputClass } from "@/lib/styles";
 
 const emptyForm = { name: "", category: "", price: "" };
 
-export default function ProductForm({ onAdded, onCancel }) {
-  const [form, setForm] = useState(emptyForm);
+// Pass `product` to edit an existing one. Without it the form adds a new product.
+export default function ProductForm({ product, onSaved, onCancel }) {
+  const isEdit = Boolean(product);
+  const [form, setForm] = useState(
+    product
+      ? { name: product.name, category: product.category, price: String(product.price) }
+      : emptyForm
+  );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -19,8 +25,8 @@ export default function ProductForm({ onAdded, onCancel }) {
     setError("");
     setSaving(true);
     try {
-      const res = await fetch("/api/products", {
-        method: "POST",
+      const res = await fetch(isEdit ? `/api/products/${product.id}` : "/api/products", {
+        method: isEdit ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
@@ -29,8 +35,7 @@ export default function ProductForm({ onAdded, onCancel }) {
         setError(data.error || "Could not save the product");
         return;
       }
-      onAdded(data);
-      setForm(emptyForm);
+      onSaved(data);
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -104,7 +109,7 @@ export default function ProductForm({ onAdded, onCancel }) {
           disabled={saving}
           className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {saving ? "Saving..." : "Add product"}
+          {saving ? "Saving..." : isEdit ? "Save changes" : "Add product"}
         </button>
       </div>
     </form>
